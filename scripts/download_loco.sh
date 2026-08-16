@@ -30,14 +30,24 @@ fi
 
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf "$temporary_dir"' EXIT
-archive_path="$temporary_dir/loco.zip"
 extract_dir="$temporary_dir/extracted"
+
+# The archive download is kept outside the auto-deleted temporary_dir, in a
+# stable, resumable cache under output_dir (already gitignored). The 733 MiB
+# archive has twice failed mid-transfer over an unstable HTTP/2 connection
+# (a timeout, then an "HTTP/2 stream was not closed cleanly" protocol error);
+# --http1.1 avoids that class of error, and --continue-at - resumes from
+# wherever a prior attempt left off instead of restarting from zero.
+download_cache_dir="$output_dir/.download-cache"
+mkdir -p "$download_cache_dir"
+archive_path="$download_cache_dir/loco.zip"
 
 # ---------------------------------------------------------------------------
 # Download images
 # ---------------------------------------------------------------------------
 printf 'Downloading LOCO images (%.1f MiB)...\n' "$(curl -sI "$download_url" 2>/dev/null | grep -i content-length | tr -d '\r' | awk '{printf "%.1f", $2/1024/1024}')"
-curl --fail --location --retry 3 "$download_url" --output "$archive_path"
+curl --fail --location --http1.1 --continue-at - --retry 5 --retry-delay 5 \
+    "$download_url" --output "$archive_path"
 
 mkdir -p "$extract_dir"
 
@@ -59,6 +69,8 @@ esac
 #   dataset/subset-{1..5}/
 # Extract directly into output_dir so the result is output_dir/subset-{1..5}/.
 cp -a "$extract_dir"/dataset/. "$output_dir/"
+# Extraction succeeded, so the cached archive is no longer needed.
+rm -rf "$download_cache_dir"
 
 # ---------------------------------------------------------------------------
 # Download COCO annotations from GitHub
