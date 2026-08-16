@@ -84,9 +84,7 @@ def write_data_yaml(output_dir: Path, label_names: dict[int, str]) -> None:
     """Write the Ultralytics dataset config, class names 0-indexed and sorted."""
     # Same -1 shift as above, applied to the name lookup so data.yaml's class
     # ordering matches what convert_split actually wrote into the label files.
-    names_lines = "\n".join(
-        f"  {label - 1}: {name}" for label, name in sorted(label_names.items())
-    )
+    names_lines = "\n".join(f"  {label - 1}: {name}" for label, name in sorted(label_names.items()))
     content = (
         f"path: {output_dir.resolve()}\n"
         "train: images/train\n"

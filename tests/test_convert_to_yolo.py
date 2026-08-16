@@ -5,6 +5,7 @@
 
 import json
 from pathlib import Path
+from typing import Literal
 
 from PIL import Image
 
@@ -61,7 +62,8 @@ def make_loco_layout(tmp_path: Path) -> None:
         ],
         [
             # category_id 10 (sorted first -> torchvision label 1 -> yolo class 0)
-            # bbox [x, y, w, h] = [2, 2, 4, 4]: center (4, 4), normalized on a 10x10 image -> 0.4, 0.4, 0.4, 0.4
+            # bbox [x, y, w, h] = [2, 2, 4, 4]: center (4, 4), normalized on a
+            # 10x10 image -> 0.4, 0.4, 0.4, 0.4
             {"id": 1, "image_id": 2, "category_id": 10, "bbox": [2, 2, 4, 4]},
             # category_id 20 (sorted second -> torchvision label 2 -> yolo class 1)
             # bbox [0, 0, 5, 2]: center (2.5, 1), normalized -> 0.25, 0.1, 0.5, 0.2
@@ -78,6 +80,27 @@ def make_loco_layout(tmp_path: Path) -> None:
     write_subset(tmp_path, "loco-sub4-v1-val.json", 4, [(1, "test-four.png", 5, 4)], [])
 
 
+def _converted_id_for(
+    tmp_path: Path, split: Literal["train", "validation", "test"], filename: str
+) -> int:
+    """Return the id the converter actually used for ``filename`` within ``split``.
+
+    LocoDataset.__init__ reassigns its own sequential ids per split
+    (``image_id = len(self.images) + 1``), independent of the original id in
+    the source COCO JSON, exactly the id scripts/convert_to_yolo.py names its
+    output files after. A test that hardcodes an assumed id (as an earlier
+    version of this file did) silently checks the wrong file whenever that
+    reassignment does not happen to line up with the original id, which is
+    exactly the bug caught here: look the real id up the same way the
+    converter does, instead of assuming it.
+    """
+    dataset = LocoDataset(tmp_path, split=split)
+    for image_id, path in dataset.image_paths.items():
+        if path.name == filename:
+            return image_id
+    raise AssertionError(f"{filename} not found in the {split} split")
+
+
 # Checks the core math: COCO's absolute [x, y, width, height] boxes get turned
 # into YOLO's normalized [x_center, y_center, width, height] boxes, using two
 # boxes whose expected output was calculated by hand in the comments above.
@@ -87,8 +110,8 @@ def test_converts_boxes_to_normalized_yolo_coordinates(tmp_path: Path) -> None:
 
     convert(tmp_path, output_dir)
 
-    # Image id 2 is the second image in subset 2 (image_index 1), which lands in "train".
-    label_path = output_dir / "labels" / "train" / "2.txt"
+    image_id = _converted_id_for(tmp_path, "train", "train-a.png")
+    label_path = output_dir / "labels" / "train" / f"{image_id}.txt"
     lines = label_path.read_text(encoding="utf-8").splitlines()
     assert lines == [
         "0 0.400000 0.400000 0.400000 0.400000",
@@ -106,10 +129,11 @@ def test_degenerate_and_crowd_boxes_are_dropped_leaving_empty_label(tmp_path: Pa
 
     convert(tmp_path, output_dir)
 
-    # Image id 3 only had a zero-height box and a crowd box, both invalid;
+    # train-b.png only had a zero-height box and a crowd box, both invalid;
     # the label file must still exist (YOLO treats a missing file as an error)
     # but be empty (YOLO treats an empty file as "no objects").
-    label_path = output_dir / "labels" / "train" / "3.txt"
+    image_id = _converted_id_for(tmp_path, "train", "train-b.png")
+    label_path = output_dir / "labels" / "train" / f"{image_id}.txt"
     assert label_path.is_file()
     assert label_path.read_text(encoding="utf-8") == ""
 
@@ -142,7 +166,8 @@ def test_images_are_symlinked_not_copied(tmp_path: Path) -> None:
 
     convert(tmp_path, output_dir)
 
-    linked_image = output_dir / "images" / "train" / "2.png"
+    image_id = _converted_id_for(tmp_path, "train", "train-a.png")
+    linked_image = output_dir / "images" / "train" / f"{image_id}.png"
     assert linked_image.is_symlink()
     assert linked_image.resolve() == (tmp_path / "subset-2" / "train-a.png").resolve()
 
