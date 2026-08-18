@@ -13,6 +13,11 @@ dependencies = [
     "torchmetrics[detection]>=1.7",
     "torchvision>=0.22",
     "tqdm>=4.66",
+    # Provides YOLO(...) and its training loop, used by models/yolo_wrapper.py.
+    # No upper bound: we want whatever version ships current nano checkpoints
+    # (YOLOv8n through the 2026 YOLO26n) rather than pinning to what existed
+    # when this line was written.
+    "ultralytics>=8.3",
     "wandb>=0.17",
 ]
 
