@@ -63,16 +63,31 @@ class YoloDetector(nn.Module):
         confidence_threshold: float = 0.001,
     ) -> None:
         super().__init__()
-        self._yolo = yolo
 
-        # --- Parameter-counting trap ---
-        # ultralytics.YOLO is a convenience wrapper, not itself an nn.Module, so
-        # storing only `self._yolo` above registers no parameters at all: PyTorch's
-        # nn.Module.__setattr__ only tracks attributes that ARE nn.Module instances.
-        # metrics/efficiency.py's count_parameters relies on model.parameters()
-        # seeing every real weight, so the actual network (exposed via `yolo.model`,
-        # the same object ultralytics runs inference through) must be registered as
-        # a real submodule here, not just referenced through the wrapper above.
+        # --- A second, more serious version of the same trap ---
+        # ultralytics.YOLO (as of 8.4.x) IS itself an nn.Module subclass, not the
+        # plain wrapper object it used to be. A plain `self._yolo = yolo` would
+        # therefore be auto-registered by nn.Module.__setattr__ as a real
+        # submodule (isinstance(yolo, Module) is true). That is actively
+        # dangerous, not just redundant: Ultralytics deliberately overrides
+        # `.train()` on their class to mean "run a full training loop", not
+        # PyTorch's normal "switch to training mode". Calling this wrapper's
+        # own .eval() (which recurses into every registered child and calls
+        # .train(False) on it) would then silently kick off a real, unwanted
+        # Ultralytics training run on `self._yolo` instead of just flipping an
+        # evaluation flag. This actually happened during this project's first
+        # local training sweep (see the implementation report). object.__setattr__
+        # bypasses nn.Module's auto-registration entirely, so `_yolo` is stored
+        # as a plain attribute no matter what class it turns out to be.
+        object.__setattr__(self, "_yolo", yolo)
+
+        # --- Parameter-counting trap (the original, milder version) ---
+        # Even setting the trap above aside, metrics/efficiency.py's
+        # count_parameters relies on model.parameters() seeing every real
+        # weight. The actual network (exposed via `yolo.model`, the same object
+        # ultralytics runs inference through) is registered as a real submodule
+        # here explicitly, rather than relying on `self._yolo` for that (which
+        # is now deliberately unregistered per the fix above).
         self.network = yolo.model
 
         # confidence_threshold is deliberately far below the usual ~0.25 display

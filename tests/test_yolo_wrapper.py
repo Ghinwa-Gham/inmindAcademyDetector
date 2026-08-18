@@ -52,6 +52,30 @@ class _FakeYolo:
         return self._results
 
 
+class _FakeYoloThatIsAnNNModule(nn.Module):
+    """Mimics ultralytics.YOLO 8.4.x, which (unlike older versions) is itself an
+    nn.Module whose .train() means "run a full training loop", not PyTorch's
+    normal "switch to training mode". If YoloDetector ever stores this as a
+    plain attribute without object.__setattr__, nn.Module auto-registers it as
+    a real submodule, and calling wrapper.eval() (which recurses into every
+    registered child's .train(False)) silently launches a real, unwanted
+    Ultralytics training run instead of just flipping an evaluation flag. This
+    is exactly what happened during this project's first local training sweep.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.model = nn.Linear(4, 2)
+
+    def train(self, *args, **kwargs):  # noqa: ANN002, ANN003, ANN201
+        raise AssertionError(
+            "Ultralytics' real training loop must never be triggered by wrapper.eval()"
+        )
+
+    def predict(self, source, conf, device, verbose):  # noqa: ANN001, ANN201
+        return []
+
+
 def write_class_mapping(path: Path) -> None:
     # Same shape scripts/convert_to_yolo.py writes: category_id -> details.
     mapping = {
@@ -122,6 +146,23 @@ def test_empty_detections_produce_empty_prediction_tensors(tmp_path: Path) -> No
     assert predictions[0]["boxes"].shape == (0, 4)
     assert predictions[0]["labels"].shape == (0,)
     assert predictions[0]["scores"].shape == (0,)
+
+
+# Regression test for the real bug described on _FakeYoloThatIsAnNNModule above:
+# calling .eval() on the wrapper must never reach into and trigger Ultralytics'
+# own training loop, no matter which ultralytics.YOLO version is installed.
+def test_calling_eval_never_triggers_the_underlying_yolo_train_method(tmp_path: Path) -> None:
+    mapping_path = tmp_path / "class_mapping.json"
+    write_class_mapping(mapping_path)
+    fake_yolo = _FakeYoloThatIsAnNNModule()
+
+    wrapper = YoloDetector(fake_yolo, mapping_path)
+
+    # Must not raise: if it does, _yolo got auto-registered as a real submodule
+    # again and its (dangerous, overridden) .train() got invoked by .eval().
+    wrapper.eval()
+    wrapper.train(True)
+    wrapper.train(False)
 
 
 def test_images_are_converted_to_uint8_hwc_numpy_before_predict(tmp_path: Path) -> None:
