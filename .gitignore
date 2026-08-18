@@ -1,5 +1,6 @@
 .venv/
 dataset/
+dataset_yolo*/
 runs/
 wandb/
 
