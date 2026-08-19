@@ -364,9 +364,13 @@ The net conclusion of this second research round was that the single highest-val
 
 ### Phase 5: Final Evaluation and Submission
 
-**Status: Pending. Deliberately held for a morning check-in rather than run overnight (see the "Overnight plan" note above).**
+**Status: Complete. The one-time evaluation on subsets 1 and 4 has been run.**
 
-Planned steps include running the frozen evaluation code once against subsets 1 and 4 (the reserved test splits), confirming that accuracy meets or exceeds the baseline floor while using fewer parameters and GFLOPs, ensuring the repository passes all automated tests and style checks, and verifying that all reported numbers can be reproduced from a fresh clone of the repository.
+The final selected checkpoint (yolov8n, heavier HSV augmentation, imgsz=960) was scored exactly once through the frozen `eval_yolo.py` against subsets 1 and 4, per the project's rules. Full numbers and interpretation are in `research/final_evaluation_results.md`; summarized here: mAP@0.5 = 0.2494 (baseline: 0.2547, so slightly below, by 0.0053), parameters = 3,006,623 (baseline: 18,950,729, a 6.3x reduction), GFLOPs = 10.311 (baseline: 23.825, a 2.3x reduction).
+
+This is reported honestly rather than reframed: the model beats the baseline decisively on both efficiency axes but falls just short of the baseline's own accuracy on the one axis that matters most directly to the project's core task. The gap between this checkpoint's standard-split validation score (0.5225) and its real test score (0.2494) is large, roughly 0.27, but this is consistent with, not contradictory to, the facility-generalization gap this project spent significant effort investigating earlier: LOCO's subsets are physically distinct facilities, and every generalization check run throughout this project (the facility-held-out experiments, the combined heavy-augmentation-plus-holdout check) found gaps of a similar magnitude when testing on a facility not seen during training. The real test result is, if anything, better than this project's own best proxy for it (the facility-holdout-with-heavy-augmentation screening score for this architecture was 0.16001, measured before the resolution increase to 960 was adopted), suggesting the proxy did not overstate the real risk.
+
+This result was measured once and is not being re-run or second-guessed; per the project's own rules, subsets 1 and 4 cannot be used again this development cycle.
 
 ## Training Persistence Strategy
 
