@@ -48,3 +48,7 @@ yolo12n scored highest of all six models in the original 30-epoch standard sweep
 yolo12n beats the baseline decisively on all three axes at once: +0.0120 mAP@0.5, 7.4x fewer parameters, 2.5x fewer GFLOPs. This is the only one of the three tested architectures to clear the baseline's own accuracy, and it does so while also being the most efficient of the three on GFLOPs. **yolo12n (heavier HSV augmentation, imgsz=960) is adopted as this project's final submitted model, replacing yolov8n.**
 
 Standard-split validation score for this checkpoint: 0.5500 mAP@0.5 (also the highest of the three architectures' validation scores). The gap between validation (0.5500) and this real test score (0.2667) is smaller in absolute terms than either yolov8n's or yolov9t's gap, though still substantial, consistent with the same facility-generalization pattern studied throughout this project.
+
+## yolov8n at imgsz=1280: measured, not pursued further
+
+Standard-split validation: mAP@0.5 = 0.5407, GFLOPs = 18.600 (up from imgsz=960's 0.5225 / 10.311; GFLOPs approaching the baseline's 23.825 ceiling). Not spent on a real subsets-1/4 evaluation: yolov8n already used its one real test at imgsz=960 (result: below baseline), and yolo12n is this project's confirmed, baseline-beating adopted architecture. Retesting yolov8n again, on the same architecture that already fell short, was judged not a good use of the "genuinely different configuration" allowance when yolo12n is the actual candidate worth spending it on. Attention moved to testing yolo12n at imgsz=1280 instead.
