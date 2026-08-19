@@ -20,3 +20,17 @@ The final model beats the baseline decisively on parameters and GFLOPs, but fall
 ## Instructor clarification on subsets 1/4 usage
 
 The course instructor was asked directly and confirmed that subsets 1 and 4 may be evaluated more than once within this project, provided each evaluation is for a genuinely different architecture or a genuinely different training method, not repeated attempts at the same one. This relaxes the stricter single-shot reading of README line 62 ("run evaluation once on subsets 1 and 4") that this project operated under up to this point; the instructor's direct clarification supersedes that stricter reading. It does not permit re-testing the same trained checkpoint repeatedly, or iterating on the same architecture/method combination based on a test-set peek; it permits one honest evaluation per genuinely distinct candidate. Recorded here for the record, since it changes what the rest of this project's evaluation strategy may do.
+
+## Second architecture tested: yolov9t (permitted per instructor clarification above)
+
+yolov9t was the closest runner-up in the original architecture decision, with the most favorable generalization signal of any of the four shortlisted models in the un-augmented facility-holdout screening (smallest gap, highest held-out-facility score), and about 35% fewer parameters than yolov8n. Trained with the identical winning recipe (heavier HSV augmentation, imgsz=960, 30 epochs, standard split), then evaluated once on subsets 1 and 4, the same as yolov8n.
+
+| Metric | Baseline | yolov8n (adopted) | yolov9t |
+|---|---|---|---|
+| mAP@0.5 | 0.2547 | 0.2494 | 0.2364 |
+| Parameters | 18,950,729 | 3,006,623 | 1,971,759 |
+| GFLOPs | 23.825 | 10.311 | 9.692 |
+
+yolov9t is leaner on both efficiency axes but scored lower mAP@0.5 on the real test than yolov8n, and fell further short of the baseline (-0.0183 vs yolov8n's -0.0053). This is notable because yolov9t showed the more favorable generalization signal throughout this project's earlier screening experiments (the un-augmented facility-holdout check specifically). The honest conclusion: the screening proxies used throughout this project were directionally useful (both architectures did land below baseline on the real test, correctly anticipating the real generalization risk), but did not correctly predict which of the two candidates would perform better relative to each other on the real, unseen test facilities. yolov8n remains the stronger result and the one this project's submission is based on.
+
+Both architectures have now each been evaluated once on subsets 1/4, consistent with the instructor's clarification (once per genuinely distinct architecture). Neither will be re-evaluated.
