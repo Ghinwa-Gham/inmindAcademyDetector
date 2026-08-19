@@ -81,6 +81,46 @@ Stock `fasterrcnn_mobilenet_v3_large_fpn` with LOCO's five classes plus backgrou
 
 Pareto comparison requires final-evaluation mAP@0.5 at least as high as the recorded baseline mAP.
 
+## Final submission: yolo12n
+
+A fine-tuned nano-scale YOLO12 model, trained with heavier HSV color augmentation at 960x960
+input resolution, beats the baseline on all three axes on the one-time subsets-1/4 evaluation:
+
+| mAP@0.5 | Parameters | GFLOPs |
+| ------- | ---------- | ------ |
+| 0.2667  | 2,557,703  | 9.658  |
+
+7.4x fewer parameters, 2.5x fewer GFLOPs, and higher mAP@0.5 than the baseline above.
+
+Two other architectures (yolov8n, yolov9t) were also trained and evaluated with the same
+recipe as part of this project's search; both fell slightly short of the baseline's mAP@0.5
+despite each beating it on parameters and GFLOPs. Full numbers, reasoning, and every
+technique tried (including the ones that did not work) are in `research/PROJECT_TIMELINE.md`
+and `research/final_evaluation_results.md`.
+
+### Reproducing the final result
+
+```bash
+# 1. Get the dataset (see Setup above), then convert it to YOLO format:
+uv run python scripts/convert_to_yolo.py
+
+# 2. Train (writes runs/detect/yolo12n_heavyaug_960/weights/best.pt):
+uv run python train_yolo.py
+
+# 3. Score it (must use the same --imgsz it was trained with):
+uv run python validate_yolo.py --weights runs/detect/yolo12n_heavyaug_960/weights/best.pt \
+    --class-mapping dataset_yolo/class_mapping.json --imgsz 960
+
+# 4. The one-time final evaluation on subsets 1 and 4 (already run once for this submission;
+#    do not re-run without a genuinely new architecture or training method):
+uv run python eval_yolo.py --weights runs/detect/yolo12n_heavyaug_960/weights/best.pt \
+    --class-mapping dataset_yolo/class_mapping.json --imgsz 960
+```
+
+`train_yolo.py`'s defaults already match this exact recipe (`yolo12n.pt`, imgsz=960, heavier
+HSV augmentation); the flags above are shown explicitly for clarity. See `train_yolo.py`'s own
+docstring for the full recipe and why each non-default value was chosen.
+
 ## Checks
 
 ```bash
