@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 460" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title>Illustrative Pareto-optimality diagram for the three objectives</title>
+  <rect x="0" y="0" width="680" height="460" fill="#fcfcfb"/>
+
+  <!-- Gridlines -->
+  <g stroke="#e1e0d9" stroke-width="1">
+    <line x1="90" y1="380" x2="610" y2="380"/>
+    <line x1="90" y1="316" x2="610" y2="316"/>
+    <line x1="90" y1="252" x2="610" y2="252"/>
+    <line x1="90" y1="188" x2="610" y2="188"/>
+    <line x1="90" y1="124" x2="610" y2="124"/>
+    <line x1="90" y1="60" x2="610" y2="60"/>
+    <line x1="176" y1="60" x2="176" y2="380"/>
+    <line x1="263" y1="60" x2="263" y2="380"/>
+    <line x1="350" y1="60" x2="350" y2="380"/>
+    <line x1="437" y1="60" x2="437" y2="380"/>
+    <line x1="524" y1="60" x2="524" y2="380"/>
+  </g>
+
+  <!-- Axes -->
+  <line x1="90" y1="380" x2="610" y2="380" stroke="#c3c2b7" stroke-width="1.5"/>
+  <line x1="90" y1="60" x2="90" y2="380" stroke="#c3c2b7" stroke-width="1.5"/>
+
+  <!-- Axis titles -->
+  <text x="350" y="418" font-size="15" fill="#0b0b0b" text-anchor="middle" font-weight="600">Model cost: parameters + GFLOPs &#8594; lower is better</text>
+  <text x="34" y="220" font-size="15" fill="#0b0b0b" text-anchor="middle" font-weight="600" transform="rotate(-90 34 220)">Accuracy (mAP@0.5) &#8594; higher is better</text>
+
+  <!-- Pareto frontier line -->
+  <polyline points="176.7,292.7 234.4,176.4 350,118.2 465.6,100.7" fill="none" stroke="#0ca30c" stroke-width="2" stroke-dasharray="7 5"/>
+
+  <!-- Dominated points -->
+  <circle cx="263.3" cy="263.6" r="7" fill="#898781" fill-opacity="0.75"/>
+  <circle cx="407.8" cy="205.5" r="7" fill="#898781" fill-opacity="0.75"/>
+
+  <!-- Pareto-optimal points -->
+  <g stroke="#fcfcfb" stroke-width="2">
+    <circle cx="176.7" cy="292.7" r="8" fill="#0ca30c"/>
+    <circle cx="234.4" cy="176.4" r="8" fill="#0ca30c"/>
+    <circle cx="350" cy="118.2" r="8" fill="#0ca30c"/>
+    <circle cx="465.6" cy="100.7" r="8" fill="#0ca30c"/>
+  </g>
+
+  <!-- Baseline point (diamond marker) -->
+  <g transform="translate(552.2,321.8)" stroke="#fcfcfb" stroke-width="2">
+    <polygon points="0,-11 11,0 0,11 -11,0" fill="#d03b3b"/>
+  </g>
+  <text x="552.2" y="345" font-size="13" fill="#d03b3b" text-anchor="middle" font-weight="600">Baseline</text>
+
+  <!-- Direct label on the frontier's rightmost point, clear of the legend now that the legend lives top-left -->
+  <text x="465.6" y="88" font-size="13" fill="#0b0b0b" text-anchor="end">Pareto frontier</text>
+
+  <!-- Legend, moved to the empty top-left corner (no data points fall in x:100-330, y:36-112) and widened to fit its longest label -->
+  <g transform="translate(110,50)">
+    <rect x="-10" y="-14" width="230" height="76" fill="#fcfcfb" stroke="#e1e0d9" stroke-width="1"/>
+    <circle cx="4" cy="4" r="7" fill="#0ca30c" stroke="#fcfcfb" stroke-width="2"/>
+    <text x="20" y="9" font-size="13" fill="#0b0b0b">Pareto-optimal candidate</text>
+    <circle cx="4" cy="27" r="7" fill="#898781" fill-opacity="0.75"/>
+    <text x="20" y="32" font-size="13" fill="#0b0b0b">Dominated candidate</text>
+    <polygon points="4,38 12,47 4,56 -4,47" fill="#d03b3b"/>
+    <text x="20" y="52" font-size="13" fill="#0b0b0b">Baseline (must be beaten)</text>
+  </g>
+
+  <text x="350" y="30" font-size="12" fill="#898781" text-anchor="middle">Illustrative example only, points are not real model measurements</text>
+</svg>
