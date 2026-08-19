@@ -42,7 +42,12 @@ class _YoloLike(Protocol):
     model: nn.Module
 
     def predict(
-        self, source: list[np.ndarray], conf: float, device: torch.device, verbose: bool
+        self,
+        source: list[np.ndarray],
+        conf: float,
+        device: torch.device,
+        imgsz: int,
+        verbose: bool,
     ) -> list[_Result]: ...
 
 
@@ -61,6 +66,7 @@ class YoloDetector(nn.Module):
         yolo: _YoloLike,
         class_mapping_path: str | Path,
         confidence_threshold: float = 0.001,
+        imgsz: int = 640,
     ) -> None:
         super().__init__()
 
@@ -96,6 +102,15 @@ class YoloDetector(nn.Module):
         # understate the graded accuracy rather than reflect the model's real curve.
         self.confidence_threshold = confidence_threshold
 
+        # Must match the resolution the checkpoint was trained at: a model
+        # trained at one size and evaluated at another scores worse than either
+        # a matched 640 or matched training resolution (verified directly for
+        # this project's imgsz=960 model: 0.4651 at 640 vs 0.5225 at 960 on the
+        # identical checkpoint). Defaults to Ultralytics' own default so every
+        # checkpoint scored before this option existed remains reproducible
+        # without passing anything new.
+        self.imgsz = imgsz
+
         # --- Class numbering shift: YOLO (0-indexed) -> LocoDataset (1-indexed, 0=background) ---
         # class_mapping.json is written by scripts/convert_to_yolo.py and is the
         # single source of truth for this shift; reading it back here (rather than
@@ -126,7 +141,11 @@ class YoloDetector(nn.Module):
         # augmentation, no repeated passes, so the traced compute cost is
         # exactly YOLO's own one-pass cost, nothing added by this wrapper.
         results = self._yolo.predict(
-            numpy_images, conf=self.confidence_threshold, device=device, verbose=False
+            numpy_images,
+            conf=self.confidence_threshold,
+            device=device,
+            imgsz=self.imgsz,
+            verbose=False,
         )
 
         predictions: list[dict[str, Tensor]] = []

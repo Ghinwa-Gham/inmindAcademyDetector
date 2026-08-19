@@ -1,15 +1,20 @@
-"""Train the winning YOLO model: yolov8n with heavier HSV augmentation.
+"""Train the winning YOLO model: yolov8n with heavier HSV augmentation, at imgsz=960.
 
-Reproduces the exact recipe recorded in this run's own
-``runs/detect/yolov8n_heavyaug/args.yaml`` after training, so the repository
-can regenerate the reported result from a clean clone rather than only from a
-gitignored checkpoint. Requires ``scripts/convert_to_yolo.py`` to have already
-been run (writes ``dataset_yolo/data.yaml``), and the ``ultralytics``
-dependency from ``pyproject.toml``.
+The core recipe (epochs, batch, hsv_*, seed, cos_lr, ...) is copied verbatim
+from the recorded ``runs/detect/yolov8n_heavyaug/args.yaml`` of the run that
+first found this configuration; anything not listed here is an Ultralytics
+default, not a choice made for this project. ``imgsz`` was subsequently raised
+from that run's 640 to 960 after a follow-up experiment found it raises
+mAP@0.5 from 0.4733 to 0.5225 (see ``research/resolution_and_clspw_results.md``),
+still well under the baseline's 23.825 GFLOPs (this recipe measures 10.311).
+Requires ``scripts/convert_to_yolo.py`` to have already been run (writes
+``dataset_yolo/data.yaml``), and the ``ultralytics`` dependency from
+``pyproject.toml``.
 
-Every non-default value below (epochs, batch, hsv_*, seed, cos_lr, ...) is
-copied verbatim from that recorded args.yaml; anything not listed here is an
-Ultralytics default, not a choice made for this project.
+IMPORTANT: whatever ``--imgsz`` this is trained with, the matching value must
+be passed to ``--imgsz`` on ``validate_yolo.py`` / ``eval_yolo.py`` too, or the
+scored mAP will be measurably wrong (verified: the imgsz=960 checkpoint scores
+0.4651, not 0.5225, if evaluated at the default 640).
 """
 
 import argparse
@@ -27,11 +32,11 @@ def main() -> None:
     parser.add_argument("--model", default="yolov8n.pt", help="Starting checkpoint.")
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch", type=int, default=16)
-    parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument("--imgsz", type=int, default=960)
     parser.add_argument("--device", default="mps", help="'mps' (Apple Silicon), 'cuda', or 'cpu'.")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--project", type=Path, default=Path("runs/detect"))
-    parser.add_argument("--name", default="yolov8n_heavyaug")
+    parser.add_argument("--name", default="yolov8n_heavyaug_960")
     args = parser.parse_args()
 
     if not args.data.is_file():
@@ -68,7 +73,8 @@ def main() -> None:
     print(f"[done] best weights: {best_weights}")
     print(
         "Score them with: .venv/bin/python validate_yolo.py "
-        f"--weights {best_weights} --class-mapping dataset_yolo/class_mapping.json"
+        f"--weights {best_weights} --class-mapping dataset_yolo/class_mapping.json "
+        f"--imgsz {args.imgsz}"
     )
 
 

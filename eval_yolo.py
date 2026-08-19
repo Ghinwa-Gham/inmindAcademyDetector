@@ -60,6 +60,15 @@ def main() -> None:
         help="class_mapping.json written by scripts/convert_to_yolo.py.",
     )
     parser.add_argument("--config", type=Path, default=Path("config.yaml"))
+    parser.add_argument(
+        "--imgsz",
+        type=int,
+        default=640,
+        help="Must match the resolution the checkpoint was trained at (Ultralytics' own "
+        "default is 640). A mismatched resolution measurably lowers mAP@0.5: verified "
+        "directly for this project's imgsz=960 checkpoint, which scores 0.4651 at 640 "
+        "but 0.5225 at its trained 960.",
+    )
     args = parser.parse_args()
     if not args.weights.is_file():
         parser.error(f"Weights file not found: {args.weights}")
@@ -81,7 +90,7 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     # load_yolo() loads the trained weights itself; unlike the torchvision
     # baseline there is no separate load_state_dict step here.
-    model = YoloDetector(load_yolo(args.weights), args.class_mapping)
+    model = YoloDetector(load_yolo(args.weights), args.class_mapping, imgsz=args.imgsz)
     model.to(device)
 
     # Both efficiency numbers use the same fixed test image so submissions compare.
@@ -91,6 +100,7 @@ def main() -> None:
     parameters, trainable = count_parameters(model)
     gflops = measure_gflops(model, sample_CHW, device)
 
+    print(f"imgsz:                  {args.imgsz}")
     print(f"mAP@0.5:                {map50:.4f}")
     print(f"parameters:             {parameters:,} ({parameters / 1e6:.2f} M)")
     print(f"  of which trainable:   {trainable:,}")

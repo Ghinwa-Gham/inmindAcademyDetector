@@ -41,12 +41,18 @@ class _FakeYolo:
         self.last_predict_call: dict | None = None
 
     def predict(
-        self, source: list[np.ndarray], conf: float, device: torch.device, verbose: bool
+        self,
+        source: list[np.ndarray],
+        conf: float,
+        device: torch.device,
+        imgsz: int,
+        verbose: bool,
     ) -> list[_FakeResult]:
         self.last_predict_call = {
             "source": source,
             "conf": conf,
             "device": device,
+            "imgsz": imgsz,
             "verbose": verbose,
         }
         return self._results
@@ -72,7 +78,7 @@ class _FakeYoloThatIsAnNNModule(nn.Module):
             "Ultralytics' real training loop must never be triggered by wrapper.eval()"
         )
 
-    def predict(self, source, conf, device, verbose):  # noqa: ANN001, ANN201
+    def predict(self, source, conf, device, imgsz, verbose):  # noqa: ANN001, ANN201
         return []
 
 
