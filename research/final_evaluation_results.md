@@ -52,3 +52,17 @@ Standard-split validation score for this checkpoint: 0.5500 mAP@0.5 (also the hi
 ## yolov8n at imgsz=1280: measured, not pursued further
 
 Standard-split validation: mAP@0.5 = 0.5407, GFLOPs = 18.600 (up from imgsz=960's 0.5225 / 10.311; GFLOPs approaching the baseline's 23.825 ceiling). Not spent on a real subsets-1/4 evaluation: yolov8n already used its one real test at imgsz=960 (result: below baseline), and yolo12n is this project's confirmed, baseline-beating adopted architecture. Retesting yolov8n again, on the same architecture that already fell short, was judged not a good use of the "genuinely different configuration" allowance when yolo12n is the actual candidate worth spending it on. Attention moved to testing yolo12n at imgsz=1280 instead.
+
+## yolo12n at imgsz=1280: measured, not pursued further
+
+Same recipe (heavier HSV augmentation) as the adopted 960 checkpoint, trained on Kaggle at imgsz=1280 (Ultralytics internal best mAP50: 0.7224, the highest internal figure of any run this project). Standard-split validation through the frozen `validate_yolo.py`:
+
+| Resolution | mAP@0.5 | Parameters | GFLOPs |
+|---|---|---|---|
+| 640 | 0.4759 | 2,557,703 | 4.147 |
+| 960 (adopted) | 0.5500 | 2,557,703 | 9.658 |
+| 1280 | 0.5592 | 2,557,703 | 19.740 |
+
+**Finding: sharp diminishing returns.** The 960 to 1280 step gains only +0.0092 mAP@0.5 for more than double the compute (9.658 to 19.740 GFLOPs), a far worse trade than the 640 to 960 step, which gained +0.0741 mAP@0.5 for a much smaller compute increase. 19.740 GFLOPs is also within about 17% of the baseline's 23.825 ceiling, eroding most of the comfortable efficiency margin that makes the 960 checkpoint a clean win on all three axes.
+
+**Not spent on a real subsets-1/4 evaluation.** yolo12n at imgsz=960 already used its one real test and is this project's adopted, baseline-beating model. Given the diminishing accuracy return and the shrinking efficiency margin, spending another "genuinely different configuration" evaluation slot on 1280 was judged not worth it. imgsz=960 remains this project's final, submitted configuration. The checkpoint for this run was kept in a separate file (`runs/yolo12n_1280_final.pt`); the adopted 960 checkpoint (`runs/yolo12n_final_960/best.pt`) was never touched or at risk.
