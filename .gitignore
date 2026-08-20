@@ -9,3 +9,4 @@ wandb/
 .pytest_cache/
 __pycache__/
 .ipynb_checkpoints/
+.DS_Store
